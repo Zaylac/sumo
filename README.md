@@ -8,6 +8,7 @@ Open `index.html` in a browser. Choose CPU or local two-player mode on the title
 
 - Player 1: Left / Right arrows to move, Space to jump
 - Player 2: A / D to move, W to jump
+- Press S to serve when it is your turn
 - First to 5 points wins
 
 The CPU opponent is a simple starter. Online matchmaking and remote play are not connected yet.
