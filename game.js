@@ -3,11 +3,11 @@ const ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height,FLOOR=472,NET_X=W/2;
 const keys=new Set();
 const state={running:false,over:false,homeScore:0,awayScore:0,shake:0,serveWait:0,pointText:'',bannerTimer:0,sound:true,mode:'cpu'};
-const home={x:258,y:FLOOR,r:46,vx:0,vy:0,face:1,color:'#f35e80',shadow:'#a93c65',jumping:false};
-const away={x:702,y:FLOOR,r:38,vx:0,vy:0,face:-1,color:'#63c7df',shadow:'#367da9',jumping:false};
+const home={x:258,y:FLOOR,r:46,vx:0,vy:0,face:1,color:'#f35e80',shadow:'#a93c65',jumping:false,hitCooldown:0};
+const away={x:702,y:FLOOR,r:38,vx:0,vy:0,face:-1,color:'#63c7df',shadow:'#367da9',jumping:false,hitCooldown:0};
 const ball={x:480,y:310,vx:3.2,vy:-2.3,r:16,spin:0};
 const skyDots=Array.from({length:48},(_,i)=>({x:(i*197+43)%W,y:45+(i*71)%210,s:i%3===0?3:2}));
-function resetBall(toward){ball.x=toward==='home'?650:310;ball.y=175;ball.vx=toward==='home'?-3.1:3.1;ball.vy=-1.8;ball.spin=0;state.serveWait=0}
+function resetBall(toward){ball.x=toward==='home'?650:310;ball.y=350;ball.vx=toward==='home'?-4.1:4.1;ball.vy=-7;ball.spin=0;state.serveWait=0;home.hitCooldown=0;away.hitCooldown=0}
 function startGame(){state.running=true;state.over=false;state.homeScore=0;state.awayScore=0;document.querySelector('#home-score').textContent='0';document.querySelector('#away-score').textContent='0';document.querySelector('#overlay').classList.add('hidden');document.querySelector('#status-text').textContent=state.mode==='cpu'?'MATCH IN PROGRESS':'LOCAL TWO PLAYER';resetBall('away');announce('READY? SUMO!')}
 function announce(text){const el=document.querySelector('#banner');el.textContent=text;el.classList.add('show');state.bannerTimer=95}
 document.querySelector('#start').addEventListener('click',startGame);
@@ -46,14 +46,20 @@ function update(){if(state.running&&!state.over){
   const dir=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0);home.vx=dir*4.5;home.x+=home.vx;home.x=Math.max(55,Math.min(NET_X-52,home.x));if(keys.has('Space')&&!home.jumping){home.vy=-11.8;home.jumping=true}home.vy+=.48;home.y+=home.vy;if(home.y>=FLOOR){home.y=FLOOR;home.vy=0;home.jumping=false}
   // simple CPU: follow the ball on its half, then hop to return
   if(state.mode==='local'){const d=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);away.vx=d*4.1;away.x+=away.vx;away.x=Math.max(NET_X+48,Math.min(W-58,away.x));if(keys.has('KeyW')&&!away.jumping){away.vy=-11;away.jumping=true}}else{let target=ball.x>NET_X?Math.max(NET_X+74,Math.min(W-70,ball.x+22)):W-160;let ad=target-away.x;away.vx=Math.sign(ad)*Math.min(2.55,Math.abs(ad)*.06);away.x+=away.vx;away.x=Math.max(NET_X+48,Math.min(W-58,away.x));if(ball.x>NET_X&&ball.x<away.x+16&&ball.y>170&&ball.y<330&&!away.jumping){away.vy=-9.2;away.jumping=true}}away.vy+=.47;away.y+=away.vy;if(away.y>=FLOOR){away.y=FLOOR;away.vy=0;away.jumping=false}
-  if(state.serveWait>0){state.serveWait--}else{ball.vy+=.25;ball.x+=ball.vx;ball.y+=ball.vy;ball.spin+=ball.vx*.025;if(ball.y<25){ball.y=25;ball.vy=Math.abs(ball.vy)*.8}if(ball.x<24){ball.x=24;ball.vx=Math.abs(ball.vx)}if(ball.x>W-24){ball.x=W-24;ball.vx=-Math.abs(ball.vx)}
-    // net collision
-    if(ball.x-ball.r<NET_X+9&&ball.x+ball.r>NET_X-9&&ball.y+ball.r>330){if(ball.y<340){ball.vy=-Math.abs(ball.vy)*.68;ball.y=320}else{ball.vx=ball.x<NET_X?-Math.abs(ball.vx)*.7:Math.abs(ball.vx)*.7;ball.x=ball.x<NET_X?NET_X-27:NET_X+27}}
-    // head hits
-    for(const [p,side] of [[home,'home'],[away,'away']]){const hx=p.x+p.face*4,hy=p.y-p.r*1.25,dx=ball.x-hx,dy=ball.y-hy,reach=p.r*.65+ball.r;if(dx*dx+dy*dy<reach*reach&&((side==='home'&&ball.x<NET_X+8)||(side==='away'&&ball.x>NET_X-8))){ball.vy=-Math.max(5.4,Math.abs(ball.vy)*.82+2);ball.vx=(ball.x-p.x)*.16+p.vx*.6+(side==='home'?2.7:-2.7);ball.y=hy-reach;}}
+  if(state.serveWait>0){state.serveWait--}else{const previousX=ball.x;ball.vy+=.32;ball.x+=ball.vx;ball.y+=ball.vy;ball.spin+=ball.vx*.025;if(ball.y<25){ball.y=25;ball.vy=Math.abs(ball.vy)*.8}if(ball.x<ball.r+8){ball.x=ball.r+8;ball.vx=Math.abs(ball.vx)}if(ball.x>W-ball.r-8){ball.x=W-ball.r-8;ball.vx=-Math.abs(ball.vx)}
+    // A low ball hits the face of the net once, then travels back into its own court.
+    const netEdge=8;
+    if(ball.y+ball.r>337){
+      if(previousX+ball.r<=NET_X-netEdge&&ball.x+ball.r>NET_X-netEdge){ball.x=NET_X-netEdge-ball.r-1;ball.vx=-Math.abs(ball.vx)*.72}
+      else if(previousX-ball.r>=NET_X+netEdge&&ball.x-ball.r<NET_X+netEdge){ball.x=NET_X+netEdge+ball.r+1;ball.vx=Math.abs(ball.vx)*.72}
+    }
+    // Only a descending ball can be headed, and a short lock prevents repeat hits.
+    for(const [p,side] of [[home,'home'],[away,'away']]){if(p.hitCooldown>0)p.hitCooldown--;const hx=p.x,hy=p.y-p.r*1.23,dx=ball.x-hx,dy=ball.y-hy,reach=p.r*.52+ball.r;const onCourt=side==='home'?ball.x<NET_X-netEdge:ball.x>NET_X+netEdge;if(onCourt&&ball.vy>0&&dy<0&&dx*dx+dy*dy<reach*reach&&p.hitCooldown===0){const offset=Math.max(-1,Math.min(1,dx/reach));const direction=side==='home'?1:-1;ball.vx=direction*(3.8+Math.abs(offset)*1.6)+p.vx*.22;ball.vy=-7.4;ball.y=hy-reach-1;p.hitCooldown=14;}}
     if(ball.y+ball.r>=FLOOR){const winner=ball.x<NET_X?'away':'home';if(winner==='home'){state.homeScore++;document.querySelector('#home-score').textContent=state.homeScore;announce('POINT!')}else{state.awayScore++;document.querySelector('#away-score').textContent=state.awayScore;announce('RIVAL SCORES')}if(state.homeScore>=5||state.awayScore>=5){state.over=true;state.running=false;setTimeout(()=>{document.querySelector('#overlay').classList.remove('hidden');document.querySelector('.eyebrow').textContent=state.homeScore>=5?'CHAMPION OF THE COURT':'A VALIANT BELLY';document.querySelector('.intro-card h1').innerHTML=state.homeScore>=5?'YOU<br /><em>WIN!</em>':'GOOD<br /><em>TRY!</em>';document.querySelector('.intro-copy').textContent=`FINAL SCORE  ${state.homeScore} — ${state.awayScore}`;document.querySelector('#start').innerHTML='RUN IT BACK <span>▶</span>';document.querySelector('#status-text').textContent='MATCH COMPLETE'},900)}else resetBall(winner)}
   }
  }
  if(state.bannerTimer>0){state.bannerTimer--;if(!state.bannerTimer)document.querySelector('#banner').classList.remove('show')}
 }
-function render(){update();ctx.save();if(state.shake>0){ctx.translate((Math.random()-.5)*state.shake,(Math.random()-.5)*state.shake);state.shake*=.82}drawSky();drawGround();drawSumo(away,true);drawSumo(home);drawBall();ctx.restore();requestAnimationFrame(render)}render();
+let previousFrame=0,frameDebt=0;
+const STEP_MS=1000/60;
+function render(now=performance.now()){if(!previousFrame)previousFrame=now;frameDebt=Math.min(frameDebt+now-previousFrame,STEP_MS*5);previousFrame=now;while(frameDebt>=STEP_MS){update();frameDebt-=STEP_MS}ctx.save();if(state.shake>0){ctx.translate((Math.random()-.5)*state.shake,(Math.random()-.5)*state.shake);state.shake*=.82}drawSky();drawGround();drawSumo(away,true);drawSumo(home);drawBall();ctx.restore();requestAnimationFrame(render)}requestAnimationFrame(render);
