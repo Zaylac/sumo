@@ -1,6 +1,6 @@
 const canvas=document.querySelector('#game');
 const ctx=canvas.getContext('2d');
-const W=canvas.width,H=canvas.height,FLOOR=472,NET_X=W/2,NET_TOP=332,NET_HALF=24;
+const W=canvas.width,H=canvas.height,FLOOR=472,NET_X=W/2,NET_TOP=332,NET_BOTTOM=410,NET_HALF=38;
 const keys=new Set();
 const state={running:false,over:false,homeScore:0,awayScore:0,shake:0,serveWait:0,servePending:false,server:'home',pointText:'',bannerTimer:0,sound:true,mode:'cpu'};
 const home={x:258,y:FLOOR,r:46,vx:0,vy:0,face:1,skin:'#e9a17c',shadow:'#864d55',belt:'#ed5e7f',trim:'#ffd36d',hair:'#302b3e',jumping:false,hitCooldown:0};
@@ -26,15 +26,16 @@ function drawSky(){let g=ctx.createLinearGradient(0,0,0,FLOOR);g.addColorStop(0,
 function drawGround(){ctx.fillStyle='#e8b66e';ctx.fillRect(0,FLOOR,W,H-FLOOR);ctx.fillStyle='#f4ce8b';ctx.fillRect(0,FLOOR,W,13);ctx.fillStyle='#d39b59';ctx.fillRect(0,FLOOR+13,W,4);for(let y=492;y<H;y+=20){ctx.fillStyle=y%40?'#dfaa65':'#e3b16d';ctx.fillRect(0,y,W,1)}for(let x=0;x<W;x+=30){ctx.fillStyle='#fff1c522';ctx.fillRect(x+(x%60?10:0),487+(x%3)*7,12,2)}
   // Court lines
   ctx.strokeStyle='#fff4d799';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(28,FLOOR);ctx.lineTo(28,H-18);ctx.moveTo(W-28,FLOOR);ctx.lineTo(W-28,H-18);ctx.moveTo(28,H-18);ctx.lineTo(W-28,H-18);ctx.stroke();
-  // A compact, full-height mesh makes the center barrier read as a volleyball net.
-  ctx.fillStyle='#49344d';ctx.fillRect(NET_X-NET_HALF-4,331,NET_HALF*2+8,FLOOR-331);
-  ctx.fillStyle='#f1e5cb';ctx.fillRect(NET_X-NET_HALF,NET_TOP,NET_HALF*2,FLOOR-NET_TOP);
-  ctx.save();ctx.beginPath();ctx.rect(NET_X-NET_HALF+2,NET_TOP+8,NET_HALF*2-4,FLOOR-NET_TOP-16);ctx.clip();ctx.strokeStyle='#796779';ctx.lineWidth=1.3;
-  for(let x=NET_X-NET_HALF-150;x<NET_X+NET_HALF+150;x+=12){ctx.beginPath();ctx.moveTo(x,NET_TOP+8);ctx.lineTo(x+130,FLOOR-8);ctx.moveTo(x,NET_TOP+8);ctx.lineTo(x-130,FLOOR-8);ctx.stroke()}
-  ctx.strokeStyle='#fff8e8';ctx.lineWidth=1;for(let y=NET_TOP+12;y<FLOOR-8;y+=12){ctx.beginPath();ctx.moveTo(NET_X-NET_HALF+2,y);ctx.lineTo(NET_X+NET_HALF-2,y);ctx.stroke()}ctx.restore();
-  ctx.fillStyle='#fff1ca';ctx.fillRect(NET_X-NET_HALF-5,NET_TOP-5,NET_HALF*2+10,9);ctx.fillRect(NET_X-NET_HALF-4,FLOOR-7,NET_HALF*2+8,7);
-  for(const x of [NET_X-NET_HALF-4,NET_X+NET_HALF]){ctx.fillStyle='#5b3e53';ctx.fillRect(x,NET_TOP-8,5,FLOOR-NET_TOP+8);for(let y=NET_TOP+3;y<FLOOR;y+=22){ctx.fillStyle='#f17a8c';ctx.fillRect(x,y,5,5)}}
-  ctx.fillStyle='#f6c85b';ctx.fillRect(NET_X-NET_HALF-7,NET_TOP-10,NET_HALF*2+14,4);
+  // The mesh hangs between two full-height posts, leaving a visible gap to the court.
+  const netLeft=NET_X-NET_HALF,netRight=NET_X+NET_HALF;
+  ctx.fillStyle='#49344d';ctx.fillRect(netLeft-4,NET_TOP-10,NET_HALF*2+8,NET_BOTTOM-NET_TOP+20);
+  ctx.fillStyle='#f1e5cb';ctx.beginPath();ctx.moveTo(netLeft,NET_TOP+5);ctx.quadraticCurveTo(NET_X,NET_TOP+12,netRight,NET_TOP+5);ctx.lineTo(netRight,NET_BOTTOM-5);ctx.quadraticCurveTo(NET_X,NET_BOTTOM+2,netLeft,NET_BOTTOM-5);ctx.closePath();ctx.fill();
+  ctx.save();ctx.beginPath();ctx.moveTo(netLeft+2,NET_TOP+10);ctx.quadraticCurveTo(NET_X,NET_TOP+16,netRight-2,NET_TOP+10);ctx.lineTo(netRight-2,NET_BOTTOM-10);ctx.quadraticCurveTo(NET_X,NET_BOTTOM-3,netLeft+2,NET_BOTTOM-10);ctx.closePath();ctx.clip();
+  ctx.strokeStyle='#78677a';ctx.lineWidth=1.25;for(let x=netLeft-90;x<netRight+90;x+=11){ctx.beginPath();ctx.moveTo(x,NET_TOP+8);ctx.lineTo(x+78,NET_BOTTOM-8);ctx.moveTo(x,NET_TOP+8);ctx.lineTo(x-78,NET_BOTTOM-8);ctx.stroke()}
+  ctx.strokeStyle='#fff8e8';ctx.lineWidth=1;for(let y=NET_TOP+12;y<NET_BOTTOM-8;y+=11){ctx.beginPath();ctx.moveTo(netLeft, y);ctx.quadraticCurveTo(NET_X,y+5,netRight,y);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle='#fff1ca';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(netLeft-2,NET_TOP+4);ctx.quadraticCurveTo(NET_X,NET_TOP+11,netRight+2,NET_TOP+4);ctx.moveTo(netLeft,NET_BOTTOM-5);ctx.quadraticCurveTo(NET_X,NET_BOTTOM+2,netRight,NET_BOTTOM-5);ctx.stroke();
+  for(const x of [netLeft-4,netRight]){ctx.fillStyle='#5b3e53';ctx.fillRect(x,NET_TOP-10,5,FLOOR-NET_TOP+10);for(let y=NET_TOP+4;y<FLOOR;y+=22){ctx.fillStyle='#f17a8c';ctx.fillRect(x,y,5,5)}}
+  ctx.fillStyle='#f6c85b';ctx.fillRect(netLeft-7,NET_TOP-13,NET_HALF*2+14,4);ctx.fillStyle='#56415b';ctx.fillRect(netLeft-9,FLOOR-3,9,5);ctx.fillRect(netRight,FLOOR-3,9,5);
 }
 function drawSumo(p,far=false){
   const phase=performance.now()/145+(far?1.3:0),bob=p.jumping?0:Math.sin(phase)*1.3;
@@ -122,7 +123,7 @@ function update(){
       if(ball.x>W-ball.r-8){ball.x=W-ball.r-8;ball.vx=-Math.abs(ball.vx)}
 
       // Check the full net panel at the moment the ball crosses its side plane.
-      if(ball.y+ball.r>NET_TOP){
+      if(ball.y+ball.r>NET_TOP&&ball.y-ball.r<NET_BOTTOM){
         const leftFace=NET_X-NET_HALF,rightFace=NET_X+NET_HALF;
         if(previousX+ball.r<=leftFace&&ball.x+ball.r>leftFace){ball.x=leftFace-ball.r-1;ball.vx=-Math.abs(ball.vx)*.72}
         else if(previousX-ball.r>=rightFace&&ball.x-ball.r<rightFace){ball.x=rightFace+ball.r+1;ball.vx=Math.abs(ball.vx)*.72}
