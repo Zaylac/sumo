@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#191528" />
+  <title>Sumo Volley</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="cabinet">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◎</span><span>SUMO<br />VOLLEY</span></div>
+      <div class="round-label">FRIENDLY MATCH <i></i></div>
+      <button id="sound" class="sound" type="button" aria-label="Toggle sound">♪ <span>SOUND ON</span></button>
+    </header>
+    <section class="scoreboard" aria-label="Score">
+      <div class="player-label home-label"><span class="badge red">01</span><span>YOU</span></div>
+      <div id="home-score" class="score">0</div>
+      <div class="score-divider">:</div>
+      <div id="away-score" class="score">0</div>
+      <div class="player-label away-label"><span>RIVAL</span><span class="badge blue">CPU</span></div>
+    </section>
+    <div class="arena-frame">
+      <canvas id="game" width="960" height="540" aria-label="Sumo volleyball game"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="intro-card">
+          <div class="sunburst">★</div>
+          <p class="eyebrow">A VERY SERIOUS SPORT</p>
+          <h1>SUMO<br /><em>VOLLEY</em></h1>
+          <p class="intro-copy">Big bellies. Tiny court.<br />One very bouncy ball.</p>
+          <button id="start" class="start-button">LET’S WRESTLE <span>▶</span></button>
+          <button id="mode" class="mode-button" type="button">OPPONENT: CPU</button>
+          <div id="key-hint" class="key-hint"><kbd>←</kbd><kbd>→</kbd> MOVE <b>+</b> <kbd>SPACE</kbd> JUMP</div>
+        </div>
+      </div>
+      <div id="banner" class="banner" aria-live="polite"></div>
+    </div>
+    <footer class="bottom-bar">
+      <div class="status"><span class="pulse"></span><span id="status-text">READY WHEN YOU ARE</span></div>
+      <div class="match-note">FIRST TO 5 WINS <span>✦</span> NO TIEBREAKERS, JUST PRIDE</div>
+      <div class="credits">EST. 2003-ish</div>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

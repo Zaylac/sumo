@@ -1,0 +1,13 @@
+# Sumo Volley
+
+A tiny browser volleyball game with a playful early-2000s arcade look.
+
+## Play
+
+Open `index.html` in a browser. Choose CPU or local two-player mode on the title screen.
+
+- Player 1: Left / Right arrows to move, Space to jump
+- Player 2: A / D to move, W to jump
+- First to 5 points wins
+
+The CPU opponent is a simple starter. Online matchmaking and remote play are not connected yet.
